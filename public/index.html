@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SayRoute VN · 视觉小说</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><canvas id="world" aria-hidden="true"></canvas><img id="art" alt="" hidden><img id="portrait" alt="" hidden>
+<header><h1 id="title">SayRoute VN</h1><button id="restart" disabled>从头阅读 ↺</button></header>
+<section id="card" aria-label="剧情"><div class="meta"><span id="scene"></span><span id="matcher"></span></div>
+<h2 id="speaker">正在打开故事</h2><p id="line" aria-live="polite"></p>
+<p id="notice" role="status"></p><form id="form"><label for="reply" id="label" hidden>你想说什么？</label>
+<input id="reply" maxlength="800" placeholder="写下你想说的话…" autocomplete="off" hidden><button id="go" disabled>继续阅读 →</button></form>
+<details id="help" hidden><summary>看看示例说法</summary><p id="examples"></p></details></section>
+</main><script type="module" src="/game.js"></script></body></html>
