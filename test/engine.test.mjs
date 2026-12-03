@@ -49,3 +49,17 @@ test('import keeps authored destinations and rejects gated options',()=>{
   assert.equal(result.nodes[0].options[0].next,'b');assert.equal(result.nodes[1].ending,true);
   old.nodes[0].options[0].required_item_id='ticket';assert.throws(()=>convert(old));
 });
+
+test('character reference drives speaker, optional portrait and model context',async()=>{
+  const sampleWithArt=structuredClone(sample);
+  sampleWithArt.characters[0].portrait='station.webp';
+  const node=compileStory(sampleWithArt).nodes.get('offer');
+  assert.equal(node.speaker,'时雨');assert.equal(node.portrait,'station.webp');
+  const match=modelMatcher('https://example.invalid/v1','test','',async(url,opts)=>{
+    const msg=JSON.parse(JSON.parse(opts.body).messages[1].content);
+    assert.equal(msg.character.knowledge,sampleWithArt.characters[0].knowledge);
+    return Response.json({choices:[{message:{content:'{"id":"listen"}'}}]});
+  });
+  assert.equal(await match(node,'留下来'),'listen');
+  sampleWithArt.characters=[];assert.throws(()=>compileStory(sampleWithArt),/未知角色/);
+});

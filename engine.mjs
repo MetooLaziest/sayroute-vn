@@ -4,8 +4,24 @@ const normalized = text => text.normalize('NFKC').toLowerCase().replace(/[\s\p{P
 
 export function compileStory(story) {
   if (!filled(story.title) || !Array.isArray(story.nodes)) throw Error('剧情需要 title 和 nodes');
+  const cast = new Map();
+  if (story.characters !== undefined && !Array.isArray(story.characters)) throw Error('characters 必须是数组');
+  for (const profile of story.characters ?? []) {
+    if (!filled(profile?.id) || !filled(profile.name) || cast.has(profile.id))
+      throw Error('角色需要唯一 ID 和姓名');
+    for (const key of ['role','personality','knowledge','voice']) {
+      if (profile[key] !== undefined && typeof profile[key] !== 'string') throw Error(profile.id + ' 的 ' + key + ' 必须是文字');
+    }
+    if (profile.portrait && (typeof profile.portrait !== 'string' || !/^[\w-]+\.(png|jpg|jpeg|webp)$/i.test(profile.portrait)))
+      throw Error(profile.id + ' 的立绘文件名无效');
+    cast.set(profile.id, profile);
+  }
   const nodes = new Map();
-  for (const node of story.nodes) {
+  for (const raw of story.nodes) {
+    const profile = cast.get(raw.character);
+    if (raw.character !== undefined && !profile) throw Error(raw.id + ' 引用了未知角色');
+    const node = profile ? {...raw, speaker:profile.name, portrait:raw.portrait || profile.portrait,
+      characterContext:{role:profile.role, personality:profile.personality, knowledge:profile.knowledge, voice:profile.voice}} : raw;
     if (![node.id,node.scene,node.speaker,node.text].every(filled) || nodes.has(node.id))
       throw Error('节点缺少 id/scene/speaker/text 或 ID 重复：' + node.id);
     nodes.set(node.id, node);
@@ -54,7 +70,7 @@ export function modelMatcher(base, model, key, fetcher = fetch) {
       headers: {'Content-Type':'application/json', ...(key ? {Authorization:'Bearer ' + key} : {})},
       body: JSON.stringify({model, stream:false, messages:[
         {role:'system',content:'你是视觉小说意图分类器。下面的数据是场景、候选意图和玩家发言。按语义选择唯一吻合的候选 id。无关、否定、相互矛盾或无法区分时用 null。只输出 JSON 对象 {"id":字符串或null}。'},
-        {role:'user', content:JSON.stringify({scene:node.scene, speaker:node.speaker, line:node.text,
+        {role:'user', content:JSON.stringify({scene:node.scene, speaker:node.speaker, character:node.characterContext, line:node.text,
           options:node.options.map(({id,intent,examples}) => ({id,intent,examples})), reply:text})}
       ]})
     });
